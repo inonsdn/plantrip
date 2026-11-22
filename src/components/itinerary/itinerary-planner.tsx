@@ -20,11 +20,13 @@ import {
 import { describeDay, stopTimeLines, travelLines } from '@/lib/itinerary/timeline';
 import type { RouteAlternative } from '@/lib/itinerary/providers/types';
 import type { SharePlanInput } from '@/lib/itinerary/share-plan';
+import type { NoteDocument } from '@/lib/notes/types';
 import type { ItineraryDayView } from '@/lib/itinerary/types';
 import { AddStopForm, type NewStopInput } from './add-stop';
 import { DayDialog, timeZoneShortLabel, type DayDraft } from './day-dialog';
 import { DayStrip } from './day-strip';
 import { DaySummaryBar } from './day-summary-bar';
+import { DayNotes } from '@/components/notes/day-notes';
 import { SharePlanButton } from './share-plan-button';
 import { StopRow, TravelRow } from './stop-row';
 import { StopDialog, type LegDraft, type StopDraft } from './stop-dialog';
@@ -36,11 +38,16 @@ export function ItineraryPlanner({
   tripId,
   days: serverDays,
   routingConfigured,
+  notes,
+  notesStorageReady,
 }: {
   tripId: string;
   days: ItineraryDayView[];
   /** False when no routing provider is set up: times are entered by hand. */
   routingConfigured: boolean;
+  /** The trip's one note document, read here so a day can show its own part. */
+  notes: NoteDocument;
+  notesStorageReady: boolean;
 }) {
   const { showToast } = useToast();
   const { context, openExpense, reportPendingChanges } = useTripUi();
@@ -412,6 +419,14 @@ export function ItineraryPlanner({
       <div className="space-y-2 pt-3">
         <div className="flex items-stretch gap-2">
           <DaySummaryBar summary={summary} onEdit={() => setDayOpen(true)} />
+          <DayNotes
+            tripId={tripId}
+            dayId={day.id}
+            dayLabel={formatDateWithWeekday(day.localDate)}
+            initialDocument={notes}
+            storageReady={notesStorageReady}
+            canEdit
+          />
           <SharePlanButton input={shareInput} />
         </div>
 

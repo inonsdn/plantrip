@@ -3,6 +3,7 @@ import { ItineraryPlanner } from '@/components/itinerary/itinerary-planner';
 import { ItineraryDaySetup } from '@/components/itinerary/day-setup';
 import { getTripContext } from '@/lib/queries/trips';
 import { getItinerary } from '@/lib/queries/itinerary';
+import { getTripNotes } from '@/lib/queries/notes';
 import { isRoutingConfigured } from '@/lib/itinerary/providers';
 import { parseDateOnly, toDateOnly } from '@/lib/format';
 
@@ -35,7 +36,7 @@ export default async function TripItineraryPage({
   const context = await getTripContext(tripId);
   if (!context) notFound();
 
-  const days = await getItinerary(tripId);
+  const [days, notes] = await Promise.all([getItinerary(tripId), getTripNotes(tripId)]);
   const existing = new Set(days.map((day) => day.localDate));
   const missing = tripDates(context.trip.startDate, context.trip.endDate).filter(
     (date) => !existing.has(date),
@@ -49,7 +50,13 @@ export default async function TripItineraryPage({
         hasDates={context.trip.startDate !== null}
         hasDays={days.length > 0}
       />
-      <ItineraryPlanner tripId={tripId} days={days} routingConfigured={isRoutingConfigured()} />
+      <ItineraryPlanner
+        tripId={tripId}
+        days={days}
+        routingConfigured={isRoutingConfigured()}
+        notes={notes.document}
+        notesStorageReady={notes.storageReady}
+      />
     </div>
   );
 }

@@ -56,6 +56,12 @@ export function formatDateWithWeekday(value: string | null | undefined): string 
   return `${WEEKDAYS_SHORT[date.getDay()]} ${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
 }
 
+/** `ศ. 14 มี.ค. 2568` — for a date that has to stand on its own. */
+export function formatDateWithWeekdayAndYear(value: string | null | undefined): string {
+  if (!value) return '—';
+  return `${WEEKDAYS_SHORT[parseDateOnly(value).getDay()]} ${formatDate(value)}`;
+}
+
 export function formatDateRange(start: string | null, end: string | null): string {
   if (!start && !end) return 'ยังไม่ระบุวันเดินทาง';
   if (start && !end) return `เริ่ม ${formatDate(start)}`;

@@ -184,6 +184,25 @@ export type TripPreviewRow = {
   already_member: boolean;
 }
 
+/**
+ * NOT YET IN THE DATABASE.
+ *
+ * Mirrors supabase/proposed/20240101002100_trip_notes.sql, which is deliberately
+ * outside migrations/ so that nothing applies it by accident. The notes tab
+ * detects the missing table (PostgREST answers PGRST205) and says so rather
+ * than pretending to save. Move the file into migrations/ and apply it to turn
+ * the tab on; nothing else has to change.
+ */
+export type TripNoteRow = {
+  id: string;
+  trip_id: string;
+  /** A NoteDocument; see src/lib/notes/types.ts. */
+  document: unknown;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 type Timestamps = 'created_at' | 'updated_at';
 
 export type Database = {
@@ -200,6 +219,13 @@ export type Database = {
         Row: TripRow;
         Insert: Pick<TripRow, 'owner_id' | 'name'> & Partial<Omit<TripRow, 'owner_id' | 'name'>>;
         Update: Partial<Omit<TripRow, 'id'>>;
+        Relationships: [];
+      };
+      trip_notes: {
+        Row: TripNoteRow;
+        Insert: Pick<TripNoteRow, 'trip_id' | 'document'> &
+          Partial<Omit<TripNoteRow, 'trip_id' | 'document'>>;
+        Update: Partial<Omit<TripNoteRow, 'id' | 'trip_id'>>;
         Relationships: [];
       };
       trip_currencies: {

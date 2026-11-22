@@ -3,7 +3,15 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, LayoutDashboard, Map, Plus, ReceiptText, Users } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  LayoutDashboard,
+  Map,
+  NotebookPen,
+  Plus,
+  ReceiptText,
+  Users,
+} from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { ExpenseForm } from '@/components/expense/expense-form';
 import { ShareLinkDialog } from './share-link';
@@ -34,18 +42,28 @@ export function useTripUi(): TripUiValue {
 
 /**
  * The itinerary tab supplies its own "เพิ่มสถานที่" button in the same corner,
- * so the trip-wide add-expense button stands down while it is open.
+ * and the notes tab is a text editor a floating button would sit on top of, so
+ * the trip-wide add-expense button stands down on both.
  */
 export function showsAddExpenseButton(pathname: string, tripId: string): boolean {
-  return !pathname.startsWith(`/trips/${tripId}/itinerary`);
+  return (
+    !pathname.startsWith(`/trips/${tripId}/itinerary`) &&
+    !pathname.startsWith(`/trips/${tripId}/notes`)
+  );
 }
 
+/**
+ * `short` is what the bottom bar shows. Six tabs leave about 60px each on a
+ * phone, and Thai has no spaces to wrap at, so the full name of the itinerary
+ * tab would run straight out of its cell.
+ */
 const TABS = [
-  { key: 'overview', label: 'ภาพรวม', href: '', icon: LayoutDashboard },
-  { key: 'expenses', label: 'ค่าใช้จ่าย', href: '/expenses', icon: ReceiptText },
-  { key: 'itinerary', label: 'แผนการเดินทาง', href: '/itinerary', icon: Map },
-  { key: 'settlement', label: 'ยอดโอน', href: '/settlement', icon: ArrowLeftRight },
-  { key: 'members', label: 'สมาชิก', href: '/members', icon: Users },
+  { key: 'overview', label: 'ภาพรวม', short: 'ภาพรวม', href: '', icon: LayoutDashboard },
+  { key: 'expenses', label: 'ค่าใช้จ่าย', short: 'ค่าใช้จ่าย', href: '/expenses', icon: ReceiptText },
+  { key: 'itinerary', label: 'แผนการเดินทาง', short: 'แผน', href: '/itinerary', icon: Map },
+  { key: 'notes', label: 'โน้ต & เช็กลิสต์', short: 'โน้ต', href: '/notes', icon: NotebookPen },
+  { key: 'settlement', label: 'ยอดโอน', short: 'ยอดโอน', href: '/settlement', icon: ArrowLeftRight },
+  { key: 'members', label: 'สมาชิก', short: 'สมาชิก', href: '/members', icon: Users },
 ] as const;
 
 export function TripShell({
@@ -136,7 +154,7 @@ export function TripShell({
         aria-label="เมนูหลัก"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-safe backdrop-blur sm:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {tabs.map((tab) => (
             <li key={tab.key}>
               <Link
@@ -147,7 +165,7 @@ export function TripShell({
                 }`}
               >
                 <tab.icon aria-hidden className="size-5" />
-                {tab.label}
+                <span className="w-full truncate">{tab.short}</span>
               </Link>
             </li>
           ))}
