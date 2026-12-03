@@ -20,9 +20,10 @@ export default async function TripNotesPage({
 
   return (
     <NotesPanel
+      accountId={context.currentMember.userId ?? context.trip.ownerId}
       tripId={tripId}
       initialDocument={notes.document}
-      storageReady={notes.storageReady}
+      initialUpdatedAt={notes.updatedAt}
       // Every active member of a trip may edit it today; the flag is here so a
       // read-only role would turn the tab read-only without touching this page.
       canEdit

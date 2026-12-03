@@ -415,6 +415,16 @@ export type Database = {
         Args: { p_payload: Record<string, unknown> };
         Returns: string;
       };
+      /** NOT YET IN THE DATABASE; see supabase/proposed/. */
+      save_trip_notes: {
+        Args: {
+          p_trip_id: string;
+          p_document: unknown;
+          p_base_updated_at?: string | null;
+          p_force?: boolean;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       transport_mode: TransportModeDb;

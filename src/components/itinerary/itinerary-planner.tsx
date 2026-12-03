@@ -39,7 +39,8 @@ export function ItineraryPlanner({
   days: serverDays,
   routingConfigured,
   notes,
-  notesStorageReady,
+  notesUpdatedAt,
+  accountId,
 }: {
   tripId: string;
   days: ItineraryDayView[];
@@ -47,7 +48,9 @@ export function ItineraryPlanner({
   routingConfigured: boolean;
   /** The trip's one note document, read here so a day can show its own part. */
   notes: NoteDocument;
-  notesStorageReady: boolean;
+  notesUpdatedAt: string | null;
+  /** Whose device copy to read: offline storage is per account. */
+  accountId: string;
 }) {
   const { showToast } = useToast();
   const { context, openExpense, reportPendingChanges } = useTripUi();
@@ -420,11 +423,12 @@ export function ItineraryPlanner({
         <div className="flex items-stretch gap-2">
           <DaySummaryBar summary={summary} onEdit={() => setDayOpen(true)} />
           <DayNotes
+            accountId={accountId}
             tripId={tripId}
             dayId={day.id}
             dayLabel={formatDateWithWeekday(day.localDate)}
             initialDocument={notes}
-            storageReady={notesStorageReady}
+            initialUpdatedAt={notesUpdatedAt}
             canEdit
           />
           <SharePlanButton input={shareInput} />

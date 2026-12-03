@@ -55,7 +55,8 @@ export default async function TripItineraryPage({
         days={days}
         routingConfigured={isRoutingConfigured()}
         notes={notes.document}
-        notesStorageReady={notes.storageReady}
+        notesUpdatedAt={notes.updatedAt}
+        accountId={context.currentMember.userId ?? context.trip.ownerId}
       />
     </div>
   );

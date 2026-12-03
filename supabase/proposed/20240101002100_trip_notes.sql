@@ -63,3 +63,58 @@ create policy trip_notes_delete on public.trip_notes
 revoke all on public.trip_notes from anon;
 
 notify pgrst, 'reload schema';
+
+-- ---------------------------------------------------------------------------
+-- saving, without overwriting a version the caller has not seen
+-- ---------------------------------------------------------------------------
+--
+-- A read followed by an upsert is not enough: between the two statements
+-- another device can land a write, and the check passes for a version that no
+-- longer exists. One statement, one transaction, one answer.
+--
+-- Raises P0004 when the caller's base is not what is stored. The client reads
+-- the current row, merges on the device where both versions are available, and
+-- sends the result back — or, where the same lines were edited twice, keeps
+-- both and asks a person.
+
+create or replace function public.save_trip_notes(
+  p_trip_id uuid,
+  p_document jsonb,
+  p_base_updated_at timestamptz default null,
+  -- Set only when a person has looked at both versions and chosen one.
+  p_force boolean default false
+)
+returns timestamptz
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+declare
+  v_current timestamptz;
+  v_updated timestamptz;
+begin
+  select updated_at into v_current
+  from public.trip_notes
+  where trip_id = p_trip_id
+  for update;
+
+  if not p_force and v_current is distinct from p_base_updated_at then
+    raise exception 'โน้ตนี้ถูกแก้จากที่อื่นแล้ว' using errcode = 'P0004';
+  end if;
+
+  insert into public.trip_notes (trip_id, document, updated_by)
+  values (p_trip_id, p_document, auth.uid())
+  on conflict (trip_id) do update
+    set document = excluded.document,
+        updated_by = excluded.updated_by,
+        updated_at = now()
+  returning updated_at into v_updated;
+
+  return v_updated;
+end;
+$$;
+
+revoke all on function public.save_trip_notes(uuid, jsonb, timestamptz, boolean) from public, anon;
+grant execute on function public.save_trip_notes(uuid, jsonb, timestamptz, boolean) to authenticated;
+
+notify pgrst, 'reload schema';

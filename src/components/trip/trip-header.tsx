@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarDays, Loader2, MapPin, Users } from 'lucide-react';
+import { OfflineTripButton } from '@/components/offline/offline-trip-button';
 import { ShareLinkButton } from './share-link';
 import { useTripUi } from './trip-shell';
 import { formatDateRange } from '@/lib/format';
@@ -51,7 +52,11 @@ export function TripHeader() {
           </span>
         </div>
       </div>
-      <div className="shrink-0">
+      <div className="flex shrink-0 items-center gap-1.5">
+        <OfflineTripButton
+          accountId={context.currentMember.userId ?? trip.ownerId}
+          tripId={trip.id}
+        />
         <ShareLinkButton onClick={openShare} iconOnly />
       </div>
     </div>

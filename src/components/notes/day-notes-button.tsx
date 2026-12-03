@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { NotebookPen, SquarePen } from 'lucide-react';
+import { CloudOff, NotebookPen, SquarePen } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { buttonClass } from '@/components/ui/button';
 import { notesForDay } from '@/lib/notes/document';
@@ -22,6 +22,7 @@ export function DayNotesButton({
   dayLabel,
   document: value,
   canEdit,
+  pending = false,
   onToggle,
 }: {
   tripId: string;
@@ -29,7 +30,9 @@ export function DayNotesButton({
   dayLabel: string;
   document: NoteDocument;
   canEdit: boolean;
-  /** Writes the trip's document back; null while notes cannot be saved. */
+  /** True while this device holds edits the server has not taken yet. */
+  pending?: boolean;
+  /** Writes the trip's document back; null while notes cannot be edited. */
   onToggle: ((blockId: string, checked: boolean) => void) | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -117,10 +120,14 @@ export function DayNotesButton({
               </ul>
             </section>
           ))}
-          {onToggle === null ? (
-            <p className="text-xs text-muted">
-              ติ๊กเช็กลิสต์ไม่ได้จนกว่าจะเปิดใช้งานการบันทึกโน้ต
+          {pending ? (
+            <p className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
+              <CloudOff aria-hidden className="size-3.5 shrink-0" />
+              บันทึกในเครื่อง · รอซิงก์
             </p>
+          ) : null}
+          {onToggle === null && !pending ? (
+            <p className="text-xs text-muted">ติ๊กเช็กลิสต์ไม่ได้ในโหมดอ่านอย่างเดียว</p>
           ) : null}
         </div>
       </Sheet>
