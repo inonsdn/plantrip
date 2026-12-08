@@ -1,21 +1,20 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { Ban, Pencil, ReceiptText, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ReceiptText, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/states';
-import { CategoryChip } from '@/components/ui/category-icon';
-import { MemberChip } from '@/components/ui/avatar';
 import { Select, TextInput } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toast';
 import { CATEGORY_LIST } from '@/lib/categories';
-import { formatDateTime, formatDateWithWeekday, tripDayLabel } from '@/lib/format';
+import { formatDateWithWeekday, tripDayLabel } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { deleteExpenseAction } from '@/lib/actions/expenses';
-import type { ExpenseView, TripContext } from '@/lib/types';
+import type { ExpenseView, TripContext, TripMemberView } from '@/lib/types';
 import { useTripUi } from '@/components/trip/trip-shell';
+import { ExpenseRow } from './expense-row';
 
 type SettlementFilter = 'all' | 'included' | 'excluded';
 
@@ -227,7 +226,7 @@ export function ExpenseList({
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {groups.map(([date, items]) => {
             const dayTotal = items.reduce((total, expense) => total + expense.baseAmountMinor, 0);
             return (
@@ -244,110 +243,35 @@ export function ExpenseList({
                   </span>
                 </div>
 
-                <ul className="mt-1.5 space-y-2">
+                <ul className="mt-1.5 space-y-1.5">
                   {items.map((expense) => {
-                    const payer = expense.payerMemberId ? memberById.get(expense.payerMemberId) : null;
-                    const editor = expense.updatedBy ? memberByUserId.get(expense.updatedBy) : null;
+                    const payer = expense.payerMemberId
+                      ? memberById.get(expense.payerMemberId) ?? null
+                      : null;
+                    const editor = expense.updatedBy
+                      ? memberByUserId.get(expense.updatedBy) ?? null
+                      : null;
+                    const splitMembers = expense.splits
+                      .map((split) => ({
+                        member: memberById.get(split.memberId),
+                        amountMinor: split.amountMinor,
+                      }))
+                      .filter(
+                        (entry): entry is { member: TripMemberView; amountMinor: number } =>
+                          entry.member !== undefined,
+                      );
+
                     return (
                       <li key={expense.id}>
-                        <article className="rounded-xl border border-line bg-surface p-3 shadow-sm shadow-ink/[0.03]">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <h3 className="truncate text-sm font-semibold text-ink">
-                                {expense.description}
-                              </h3>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                <CategoryChip category={expense.category} />
-                                {!expense.includedInSettlement ? (
-                                  <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-1.5 py-0.5 text-xs text-muted">
-                                    <Ban aria-hidden className="size-3.5" />
-                                    ไม่คิดยอดโอน
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <p className="tabular text-base font-semibold text-ink">
-                                {formatMoney(expense.baseAmountMinor, currency)}
-                              </p>
-                              {expense.currencyCode !== currency ? (
-                                <p className="tabular text-xs text-muted">
-                                  {expense.originalAmount} {expense.currencyCode} @ {expense.exchangeRate}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <dl className="mt-2.5 space-y-1.5 text-xs text-muted">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <dt className="shrink-0">ผู้จ่าย:</dt>
-                              <dd>
-                                {payer ? (
-                                  <MemberChip
-                                    name={payer.displayName}
-                                    avatarUrl={payer.avatarUrl}
-                                    removed={payer.removedAt !== null}
-                                  />
-                                ) : (
-                                  <span className="text-ink-soft">ทุกคนจ่ายเอง</span>
-                                )}
-                              </dd>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <dt className="shrink-0">หารกับ:</dt>
-                              <dd className="flex flex-wrap gap-1">
-                                {expense.splits.map((split) => {
-                                  const member = memberById.get(split.memberId);
-                                  if (!member) return null;
-                                  return (
-                                    <span key={split.memberId} className="inline-flex items-center gap-1">
-                                      <MemberChip
-                                        name={`${member.displayName} · ${formatMoney(split.amountMinor, currency)}`}
-                                        avatarUrl={member.avatarUrl}
-                                        removed={member.removedAt !== null}
-                                      />
-                                    </span>
-                                  );
-                                })}
-                              </dd>
-                            </div>
-                            {expense.notes ? (
-                              <div>
-                                <dt className="sr-only">บันทึกเพิ่มเติม</dt>
-                                <dd className="text-ink-soft">{expense.notes}</dd>
-                              </div>
-                            ) : null}
-                            {editor ? (
-                              <div>
-                                <dt className="sr-only">แก้ไขล่าสุด</dt>
-                                <dd>
-                                  แก้ไขล่าสุดโดย {editor.displayName} · {formatDateTime(expense.updatedAt)}
-                                </dd>
-                              </div>
-                            ) : null}
-                          </dl>
-
-                          <div className="mt-3 flex justify-end gap-2 border-t border-line pt-2.5">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => openExpense(expense)}
-                            >
-                              <Pencil aria-hidden className="size-4" />
-                              แก้ไข
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="danger"
-                              size="sm"
-                              onClick={() => setToDelete(expense)}
-                            >
-                              <Trash2 aria-hidden className="size-4" />
-                              ลบ
-                            </Button>
-                          </div>
-                        </article>
+                        <ExpenseRow
+                          expense={expense}
+                          currency={currency}
+                          payer={payer}
+                          editor={editor}
+                          splitMembers={splitMembers}
+                          onEdit={() => openExpense(expense)}
+                          onDelete={() => setToDelete(expense)}
+                        />
                       </li>
                     );
                   })}
