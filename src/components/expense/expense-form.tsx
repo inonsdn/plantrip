@@ -7,6 +7,7 @@ import { Checkbox, Field, Select, TextArea, TextInput } from '@/components/ui/fi
 import { useToast } from '@/components/ui/toast';
 import { CATEGORY_LIST } from '@/lib/categories';
 import { COMMON_CURRENCIES } from '@/lib/currencies';
+import { readDeviceMemory, writeDeviceMemory } from '@/lib/device-memory';
 import { tripDayFor, todayDateOnly, tripDayLabel } from '@/lib/format';
 import { convertToBaseMinor, formatMoney, fromMinorUnits } from '@/lib/money';
 import { type SplitMethod } from '@/lib/split';
@@ -18,24 +19,6 @@ import { SplitMethodPicker, SplitParticipants, useSplitPreview } from './split-e
 const LAST_CURRENCY_KEY = 'tripmate:last-currency';
 const LAST_PAYER_KEY = 'tripmate:last-payer';
 const NO_PAYER = '__none__';
-
-function readDeviceMemory(key: string, tripId: string): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(`${key}:${tripId}`);
-  } catch {
-    return null;
-  }
-}
-
-function writeDeviceMemory(key: string, tripId: string, value: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(`${key}:${tripId}`, value);
-  } catch {
-    // Private mode or storage disabled — device memory is a convenience only.
-  }
-}
 
 export function ExpenseForm({
   context,

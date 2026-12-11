@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocate,
+  convertFromBaseMinor,
   convertToBaseMinor,
   currencyDecimals,
   formatMoney,
@@ -116,5 +117,47 @@ describe('numericToString', () => {
     const rate = numericToString(26);
     expect(amount.trim()).toBe('96.5');
     expect(convertToBaseMinor(amount, 'SGD', rate, 'THB')).toBe(250900);
+  });
+});
+
+describe('reading a base amount in another of the trip currencies', () => {
+  it('undoes a conversion that was made at the same rate', () => {
+    // 4,500 JPY at 0.24 was recorded as ฿1,080.
+    const base = convertToBaseMinor('4500', 'JPY', '0.24', 'THB');
+    expect(base).toBe(108000);
+    expect(convertFromBaseMinor(base, 'THB', '0.24', 'JPY')).toBe(4500);
+  });
+
+  it('respects a currency with no minor unit', () => {
+    // JPY has no satang: the answer is whole yen, not yen-hundredths.
+    expect(convertFromBaseMinor(108000, 'THB', '0.24', 'JPY')).toBe(4500);
+    expect(formatMoney(convertFromBaseMinor(108000, 'THB', '0.24', 'JPY'), 'JPY')).toBe('¥4,500');
+  });
+
+  it('rounds once, to the smallest unit of the currency being shown', () => {
+    // ฿100 at 0.24 is 416.66… yen.
+    expect(convertFromBaseMinor(10000, 'THB', '0.24', 'JPY')).toBe(417);
+  });
+
+  it('leaves zero at zero', () => {
+    expect(convertFromBaseMinor(0, 'THB', '0.24', 'JPY')).toBe(0);
+  });
+
+  it('keeps the sign of what it was given', () => {
+    expect(convertFromBaseMinor(-108000, 'THB', '0.24', 'JPY')).toBe(-4500);
+  });
+
+  it('refuses a rate it cannot divide by', () => {
+    expect(() => convertFromBaseMinor(1000, 'THB', '0', 'JPY')).toThrow();
+    expect(() => convertFromBaseMinor(1000, 'THB', '-1', 'JPY')).toThrow();
+    expect(() => convertFromBaseMinor(1000, 'THB', 'ไม่ใช่ตัวเลข', 'JPY')).toThrow();
+  });
+
+  it('handles a rate small enough to arrive in exponent notation', () => {
+    expect(convertFromBaseMinor(10000, 'THB', '0.0000025', 'VND')).toBe(40000000);
+  });
+
+  it('is the identity at a rate of one', () => {
+    expect(convertFromBaseMinor(123456, 'THB', '1', 'THB')).toBe(123456);
   });
 });

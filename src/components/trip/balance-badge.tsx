@@ -3,16 +3,23 @@ import { formatMoney } from '@/lib/money';
 
 /**
  * Net balance shown with an icon and a word, never colour alone.
+ *
+ * `netMinor` is always base-currency minor units. `format` decides what they
+ * are written as, so a page offering a currency toggle can hand one in
+ * without the badge knowing anything about rates.
  */
 export function BalanceBadge({
   netMinor,
   currency,
   size = 'md',
+  format,
 }: {
   netMinor: number;
   currency: string;
   size?: 'sm' | 'md';
+  format?: (baseMinor: number) => string;
 }) {
+  const money = format ?? ((value: number) => formatMoney(value, currency));
   const textSize = size === 'sm' ? 'text-xs' : 'text-sm';
 
   if (netMinor === 0) {
@@ -38,7 +45,7 @@ export function BalanceBadge({
         <ArrowUpRight aria-hidden className="size-4" />
       )}
       <span className="font-medium">{receiving ? 'ต้องรับ' : 'ต้องจ่าย'}</span>
-      {formatMoney(Math.abs(netMinor), currency)}
+      {money(Math.abs(netMinor))}
     </span>
   );
 }

@@ -107,6 +107,34 @@ export function convertToBaseMinor(
 }
 
 /**
+ * The other direction: a base-currency amount expressed in one of the trip's
+ * other currencies, at that currency's stored rate.
+ *
+ * This is for reading, never for recording. Each expense carries the rate it
+ * was actually entered at, while a trip currency carries one default rate, so
+ * a total converted back through that default is close to — and not the same
+ * as — the sum of what people really paid. Anything written down stays in the
+ * base currency it was computed in.
+ */
+export function convertFromBaseMinor(
+  baseMinor: number,
+  baseCurrency: string,
+  rate: string | number | Decimal,
+  toCurrency: string,
+): number {
+  const exchangeRate = new Decimal(typeof rate === 'string' ? rate.replace(/[,\s]/g, '') : rate);
+  if (!exchangeRate.isFinite() || exchangeRate.lessThanOrEqualTo(0)) {
+    throw new MoneyError('อัตราแลกเปลี่ยนต้องมากกว่า 0');
+  }
+  return new Decimal(baseMinor)
+    .dividedBy(factor(baseCurrency))
+    .dividedBy(exchangeRate)
+    .times(factor(toCurrency))
+    .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+    .toNumber();
+}
+
+/**
  * PostgREST serialises Postgres `numeric` as a JSON **number**, not a string.
  * Everything downstream expects a plain decimal string (and calls .trim() on
  * it), so normalise at the query boundary. Uses Decimal to avoid exponent

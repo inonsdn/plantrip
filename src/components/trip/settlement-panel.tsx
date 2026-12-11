@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/field';
 import { MemberAvatar } from '@/components/ui/avatar';
 import { useToast } from '@/components/ui/toast';
 import { formatDateTime } from '@/lib/format';
-import { formatMoney, fromMinorUnits } from '@/lib/money';
+import { fromMinorUnits } from '@/lib/money';
 import {
   cancelSettlementAction,
   confirmSettlementAction,
@@ -23,6 +23,8 @@ import {
 import type { MemberBalance } from '@/lib/settlement';
 import type { SettlementView, TripContext } from '@/lib/types';
 import { BalanceBadge } from './balance-badge';
+import { ConvertedNotice, CurrencyToggle } from './currency-toggle';
+import { useDisplayCurrency } from './use-display-currency';
 
 export interface SettlementItem {
   expenseId: string;
@@ -63,6 +65,10 @@ export function SettlementPanel({
   const [settleAllOpen, setSettleAllOpen] = useState(false);
 
   const currency = context.trip.baseCurrency;
+  // Display only. Everything below is base-currency minor units, including
+  // every amount this panel sends to the server.
+  const display = useDisplayCurrency(context.trip.id, currency, context.currencies);
+  const money = display.format;
   const memberById = new Map(context.allMembers.map((member) => [member.id, member]));
   const unpaid = items.filter((item) => item.settlementStatus !== 'paid');
   const paidCount = items.length - unpaid.length;
@@ -160,6 +166,16 @@ export function SettlementPanel({
 
   return (
     <div className="space-y-3">
+      {display.options.length > 1 ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted">ดูยอดเป็น</p>
+            <CurrencyToggle display={display} />
+          </div>
+          <ConvertedNotice display={display} baseCurrency={currency} />
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card>
           <CardHeader
@@ -198,7 +214,7 @@ export function SettlementPanel({
                     <span className="tabular font-semibold text-ink">{unpaidCount} รายการ</span>{' '}
                     · รวม{' '}
                     <span className="tabular font-semibold text-ink">
-                      {formatMoney(unpaidTotalMinor, currency)}
+                      {money(unpaidTotalMinor)}
                     </span>
                   </p>
                   <Checkbox
@@ -262,7 +278,7 @@ export function SettlementPanel({
                               paid ? 'text-muted line-through' : 'text-ink'
                             }`}
                           >
-                            {formatMoney(item.amountMinor, currency)}
+                            {money(item.amountMinor)}
                           </span>
                           {pending && busyKey === key ? (
                             <Button type="button" variant="secondary" size="sm" disabled>
@@ -319,11 +335,11 @@ export function SettlementPanel({
                         {member.isMe ? <span className="text-muted"> (ฉัน)</span> : null}
                       </p>
                       <p className="tabular text-xs text-muted">
-                        จ่ายเข้ากองกลาง {formatMoney(balance.settlementPaidMinor, currency)} · ส่วนที่ต้องรับผิดชอบ{' '}
-                        {formatMoney(balance.settlementOwedMinor, currency)}
+                        จ่ายเข้ากองกลาง {money(balance.settlementPaidMinor)} · ส่วนที่ต้องรับผิดชอบ{' '}
+                        {money(balance.settlementOwedMinor)}
                       </p>
                     </div>
-                    <BalanceBadge netMinor={balance.netMinor} currency={currency} size="sm" />
+                    <BalanceBadge netMinor={balance.netMinor} currency={currency} size="sm" format={money} />
                   </li>
                 );
               })}
@@ -346,7 +362,7 @@ export function SettlementPanel({
             รายการที่ยังไม่โอนทั้งหมด{' '}
             <span className="font-medium text-ink">{unpaidCount} รายการ</span> รวม{' '}
             <span className="tabular font-medium text-ink">
-              {formatMoney(unpaidTotalMinor, currency)}
+              {money(unpaidTotalMinor)}
             </span>{' '}
             จะถูกบันทึก โดยรายการที่คุณเป็นผู้รับเงินจะถูกยืนยันทันที
             ส่วนรายการของคนอื่นจะเป็นการแจ้งโอน รอเจ้าของรายการยืนยันอีกที
@@ -376,7 +392,7 @@ export function SettlementPanel({
                       <span className="font-medium">{name(settlement.fromMemberId)}</span> โอนให้{' '}
                       <span className="font-medium">{name(settlement.toMemberId)}</span>{' '}
                       <span className="tabular font-semibold">
-                        {formatMoney(settlement.amountMinor, currency)}
+                        {money(settlement.amountMinor)}
                       </span>
                     </p>
                     <p className="text-xs text-muted">
